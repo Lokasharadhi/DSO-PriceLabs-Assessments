@@ -1,0 +1,11 @@
+[
+  {
+    "priceType": "percent",
+    "value": "+++",
+    "errorMsg": "Percentage custom pricing needs to be a number"
+  },{
+    "priceType": "fixed",
+    "value": -909,
+    "errorMsg": "Cannot be less than 10"
+  }
+]

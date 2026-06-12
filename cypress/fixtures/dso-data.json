@@ -1,0 +1,15 @@
+{
+    "listing": "PriceLabs Test Property",
+    "startDate": "14th",
+    "startMonth": "June",
+    "startYear": "2026",
+    "endDate": "14th",
+    "endMonth": "June",
+    "endYear": "2026",
+    "newFinalPriceType": "fixed",
+    "newFinalPrice": 60,
+    "updatedNewFinalPriceType": "percent",
+    "updatedNewFinalPrice": 3,
+    "e2eNewPriceType": "percent",
+    "e2eNewPrice": 10
+}
