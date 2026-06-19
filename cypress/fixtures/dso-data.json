@@ -1,9 +1,9 @@
 {
-    "listing": "PriceLabs Test Property",
-    "startDate": "14th",
+    "listing": "QA Test Property",
+    "startDate": "20th",
     "startMonth": "June",
     "startYear": "2026",
-    "endDate": "14th",
+    "endDate": "20th",
     "endMonth": "June",
     "endYear": "2026",
     "newFinalPriceType": "fixed",

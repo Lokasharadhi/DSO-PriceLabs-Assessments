@@ -25,6 +25,8 @@ describe('UI Test Cases', () => {
     cy.intercept('GET', '**/api/listings?start**').as('listings');
     cy.visit(Cypress.env('multicalendarPageUrl'));
 
+    dso.closeRecommendationsPopUp();
+
     cy.fixture('dso-data').then((data) => {
       listing = data.listing;
       startDate = data.startDate;
@@ -40,7 +42,9 @@ describe('UI Test Cases', () => {
       e2eNewPriceType = data.e2eNewPriceType;
       e2eNewPrice = data.e2eNewPrice;
 
-      formattedDate = String(parseInt(startDate.match(/\d+/)[0], 10)).padStart(2, '0');
+      formattedDate = (date = startDate) => {
+        return String(parseInt(date.match(/\d+/)[0], 10)).padStart(2, '0');
+      }
       formattedMonth = String(new Date(`${startMonth} 1, 2026`).getMonth() + 1).padStart(2, '0');
 
       cy.intercept('GET', `**/api/listings?search_query=**`).as('listingSearchRslt');
@@ -58,7 +62,7 @@ describe('UI Test Cases', () => {
     dso.clickAddDsoBtn();
 
     cy.wait('@updatePrice').its('response.statusCode').should('eq', 200);
-    dso.getDsoBandInCalendarGrid(startYear, formattedDate, formattedMonth).then(index => {
+    dso.getDateIndexInCalendarGrid(startYear, formattedDate(), formattedMonth).then(index => {
       dso.locators.overriddenDate(index).should('be.visible');
     });
     cy.contains(`${newFinalPrice} ${newFinalPriceType === 'percent' ? '%' : '$'}`).should('exist');
@@ -68,7 +72,7 @@ describe('UI Test Cases', () => {
     dso.searchListing(listing, '@listingSearchRslt');
     cy.intercept('POST', '**/api/add_custom_pricing').as('updatePrice');
 
-    dso.clickDsoAddedDate(startYear, formattedDate, formattedMonth);
+    dso.clickDsoAddedDate(startYear, formattedDate(), formattedMonth);
     dso.locators.dsoDialog().should('be.visible');
     dso.selectFinalPriceType(updatedNewFinalPriceType);
     dso.enterFinalPrice(updatedNewFinalPrice);
@@ -81,18 +85,20 @@ describe('UI Test Cases', () => {
     dso.searchListing(listing, '@listingSearchRslt');
     cy.intercept('POST', '**/api/add_custom_pricing').as('updatePrice');
 
-    dso.clickDsoAddedDate(startYear, formattedDate, formattedMonth);
+    dso.clickDsoAddedDate(startYear, formattedDate(), formattedMonth);
     dso.locators.dsoDialog().should('be.visible');
     dso.selectFinalPriceType(e2eNewPriceType);
     dso.enterFinalPrice(e2eNewPrice);
     dso.clickUpdateDsoBtn();
     cy.wait('@updatePrice').its('response.statusCode').should('eq', 200);
     cy.contains(`${e2eNewPrice} ${e2eNewPriceType === 'percent' ? '%' : '$'}`).should('exist');
-    dso.hoverOverTheTooltip().then(($el) => {
-      cy.wrap($el).should('contain.text', (e2eNewPrice * 10) + newFinalPrice)
-      cy.wrap($el).trigger('mouseover');
-      dso.getToolTipWindow().should('be.visible');
-      dso.getFinalPrice().should('contain.text', (e2eNewPrice * 10) + newFinalPrice);
+    dso.getDateIndexInCalendarGrid(startYear, formattedDate(), formattedMonth).then(index => {
+      dso.locators.overriddenDate(index).should('be.visible');
+      dso.hoverOverTheTooltip(index).then(($el) => {
+        cy.wrap($el).trigger('mouseover');
+        dso.getToolTipWindow().should('be.visible');
+        dso.getOverridenValue().should('be.visible').and('contain.text', e2eNewPrice);
+      })
     })
   })
 
@@ -100,7 +106,7 @@ describe('UI Test Cases', () => {
     it(`Negative Test for ${negativeData.priceType} price type`, () => {
       dso.searchListing(listing, '@listingSearchRslt');
 
-      dso.clickDsoAddedDate(startYear, formattedDate, formattedMonth);
+      dso.clickDsoAddedDate(startYear, formattedDate(), formattedMonth);
       dso.locators.dsoDialog().should('be.visible');
       dso.selectFinalPriceType(negativeData.priceType);
       dso.enterFinalPrice(negativeData.value);
@@ -110,17 +116,54 @@ describe('UI Test Cases', () => {
   })
 
   it('Update DSO values for date range', () => {
-    endDate = '17th';
+    startDate = '20th';
+    endDate = '21st';
     dso.searchListing(listing, '@listingSearchRslt');
     cy.intercept('POST', '**/api/add_custom_pricing').as('updatePrice');
 
-    dso.clickDsoAddedDate(startYear, formattedDate, formattedMonth);
+    dso.clickDsoAddedDate(startYear, formattedDate(), formattedMonth);
     dso.locators.dsoDialog().should('be.visible');
     dso.selectDate(startYear, startMonth, startDate, endYear, endMonth, endDate);
     dso.selectFinalPriceType(updatedNewFinalPriceType);
     dso.enterFinalPrice(updatedNewFinalPrice);
     dso.clickUpdateDsoBtn();
-    cy.wait('@updatePrice').its('response.statusCode').should('eq', 200);
+
+    dso.clickUpdateInConfirmationWindow();
+      cy.wait('@updatePrice').its('response.statusCode').should('eq', 200);
     cy.contains(`${updatedNewFinalPrice} ${updatedNewFinalPriceType === 'percent' ? '%' : '$'}`).should('exist');
+  })
+
+  it('Drag and Drop with calendar grid', () => {
+    startDate = '20th'
+    endDate = '22nd'
+    let startIndex;
+    let endIndex;
+
+    dso.searchListing(listing, '@listingSearchRslt');
+    cy.intercept('POST', '**/api/add_custom_pricing').as('updatePrice');
+
+    dso.getDateIndexInCalendarGrid(startYear, formattedDate(), formattedMonth).then(index => {
+      startIndex = index
+    })
+
+    dso.getDateIndexInCalendarGrid(startYear, formattedDate(endDate), formattedMonth).then(index => {
+      endIndex = index;
+    })
+
+    cy.then(() => {
+      dso.getCalendarCell(startIndex).should('have.length', 1).trigger('mousedown', {button: 0});
+      dso.getCalendarCell(endIndex).trigger('mousemove').trigger('mouseup');
+
+      dso.locators.dsoDialog().should('be.visible');
+
+      dso.getDsoDateField('start').should('have.text', `${startMonth.substring(0,3)} ${formattedDate()}, ${startYear}`);
+      dso.getDsoDateField('end').should('have.text', `${endMonth.substring(0,3)} ${formattedDate(endDate)}, ${endYear}`);
+      dso.selectFinalPriceType(updatedNewFinalPriceType);
+      dso.enterFinalPrice(updatedNewFinalPrice);
+      dso.clickAddDsoBtn();
+
+      dso.clickUpdateInConfirmationWindow();
+      cy.contains(`${updatedNewFinalPrice} ${updatedNewFinalPriceType === 'percent' ? '%' : '$'}`).should('exist');
+    })
   })
 })

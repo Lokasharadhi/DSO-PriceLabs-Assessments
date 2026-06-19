@@ -39,15 +39,6 @@ Cypress.Commands.add('login', () => {
                 loginLocators
             }
         }, ({ loginLocators }) => {
-            cy.visit(Cypress.env('loginUrl'));
-            cy.get(loginLocators.body).then(($body) => {
-                const closeButton = $body.find(loginLocators.recommendationClosedBtn);
-
-                if (closeButton.length) {
-                    cy.wrap(closeButton).click();
-                }
-            });
-
             cy.url().should('include', 'multicalendar');
 
             cy.get(loginLocators.languageBtn).then(($btn) => {

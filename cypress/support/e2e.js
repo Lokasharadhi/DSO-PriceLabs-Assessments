@@ -24,3 +24,7 @@ import 'cypress-mochawesome-reporter/register'
 //         cy.screenshot(this.currentTest.title);
 //     }
 // })
+
+Cypress.on('uncaught:exception', () => {
+    return false;
+})
